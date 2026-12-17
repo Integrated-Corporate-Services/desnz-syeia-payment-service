@@ -19,6 +19,7 @@ import {
   ERROR_ATTEMPT_NUMBER_POSITIVE,
   ERROR_PAYMENT_REFERENCE_REQUIRED,
   ERROR_PAYMENT_REFERENCE_LENGTH,
+  PAYMENT_REFERENCE_MAX_LENGTH,
   ERROR_STATUS_REQUIRED,
   ERROR_STATUS_INVALID,
   ERROR_AMOUNT_REQUIRED,
@@ -99,7 +100,7 @@ export const bacsWebhookSchema = Joi.object({
   payment: Joi.object({
     paymentReference: Joi.string()
       .required()
-      .max(100)
+      .max(PAYMENT_REFERENCE_MAX_LENGTH)
       .messages({
         'string.empty': ERROR_PAYMENT_REFERENCE_REQUIRED,
         'any.required': ERROR_PAYMENT_REFERENCE_REQUIRED,

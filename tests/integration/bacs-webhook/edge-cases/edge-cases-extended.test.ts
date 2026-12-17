@@ -26,7 +26,7 @@ describe('Edge Cases - Extended', () => {
   test('Should deduplicate on eventId, not deliveryId (same event, different delivery)', async () => {
     const basePayload = {
       event: { eventId: 'abc00101-0101-4000-8000-000000000001', eventType: 'PAYMENT_STATUS_UPDATE', eventVersion: '1.0', occurredAt: '2026-06-17T10:00:00.000Z', source: 'TEST' },
-      payment: { paymentReference: 'PAY-EDGE-001' },
+      payment: { paymentReference: 'INV01/NWL00002' },
       detail: { status: 'PAID', amount: 100, currency: 'GBP', paymentDate: '2026-06-17' }
     };
 

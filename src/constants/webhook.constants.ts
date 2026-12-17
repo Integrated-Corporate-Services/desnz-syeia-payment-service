@@ -167,8 +167,6 @@ export const UKSBS_WEBHOOK_CONSTANTS = {
    */
   CURRENCY_CODES: {
     GBP: 'GBP',
-    EUR: 'EUR',
-    USD: 'USD',
   },
   
   /**
