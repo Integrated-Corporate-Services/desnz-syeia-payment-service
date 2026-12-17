@@ -92,50 +92,12 @@ async function fetchSecretFromAWS(secretArn: string, region: string = 'eu-west-2
   }
 }
 
-function isProductionEnvironment(nodeEnv: string): boolean {
-  return ['prod', 'production'].includes(nodeEnv.toLowerCase());
-}
-
 function isSecretsManagerArn(value: string): boolean {
   return value.startsWith('arn:aws:secretsmanager:');
 }
 
-function validateProductionCredentialRequirements(
-  dbCredentials: string | undefined,
-  nodeEnv: string
-): void {
-  const isProduction = isProductionEnvironment(nodeEnv);
-  
-  if (isProduction) {
-    if (!dbCredentials) {
-      throw new Error(
-        'FATAL: DB_CREDENTIALS environment variable is required in production. ' +
-        'Configure AWS Secrets Manager ARN for PCI DSS compliance.'
-      );
-    }
-    
-    if (!isSecretsManagerArn(dbCredentials)) {
-      throw new Error(
-        'FATAL: In production, DB_CREDENTIALS must be AWS Secrets Manager ARN. ' +
-        'Plaintext credentials forbidden for PCI DSS 8.3 compliance. ' +
-        'Expected format: arn:aws:secretsmanager:REGION:ACCOUNT:secret:NAME'
-      );
-    }
-  }
-  
-  if (!isProduction && dbCredentials && !isSecretsManagerArn(dbCredentials)) {
-    console.warn(
-      `[SECURITY WARNING] ${nodeEnv} environment using plaintext DB credentials. ` +
-      'Consider using AWS Secrets Manager ARN for enhanced security.'
-    );
-  }
-}
-
 export async function getDbSecretConfig(): Promise<DbCredentials> {
   const dbCredentials = process.env.DB_CREDENTIALS;
-  const nodeEnv = process.env.NODE_ENV || 'local';
-  
-  // validateProductionCredentialRequirements(dbCredentials, nodeEnv);
   
   if (dbCredentials && isSecretsManagerArn(dbCredentials)) {
     if (!needRefreshSecret()) {
