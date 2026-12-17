@@ -12,6 +12,8 @@ export const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 export const VALID_HEX_REGEX = /^[0-9a-f]+$/;
 export const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const EVENT_VERSION_REGEX = /^\d+\.\d+$/;
+export const PAYMENT_REFERENCE_MAX_LENGTH = 14;
+export const BACS_PAYMENT_REFERENCE_REGEX = /^INV\d{2}\/(NWL|S37)\d{5}$/;
 
 // Headers
 export const HEADER_WEBHOOK_SIGNATURE = 'x-webhook-signature';
@@ -22,6 +24,7 @@ export const HEADER_CORRELATION_ID = 'x-correlation-id';
 // Webhook processing
 export const WEBHOOK_CREATOR = 'BACS-webhook-receiver';
 export const WEBHOOK_STATUS_PENDING = 'pending';
+export const WEBHOOK_STATUS_FAILED = 'failed';
 
 // Event types
 export const EVENT_TYPE_PAYMENT_STATUS_UPDATE = 'PAYMENT_STATUS_UPDATE';
@@ -69,7 +72,7 @@ export const ERROR_ATTEMPT_NUMBER_POSITIVE = 'attemptNumber must be a positive i
 // Payment section validation errors
 export const ERROR_PAYMENT_REQUIRED = 'payment section is required and must be an object';
 export const ERROR_PAYMENT_REFERENCE_REQUIRED = 'payment.paymentReference is required';
-export const ERROR_PAYMENT_REFERENCE_LENGTH = 'paymentReference must be between 1 and 100 characters';
+export const ERROR_PAYMENT_REFERENCE_LENGTH = `paymentReference must be between 1 and ${PAYMENT_REFERENCE_MAX_LENGTH} characters`;
 
 // Detail section validation errors
 export const ERROR_DETAIL_REQUIRED = 'detail section is required and must be an object';

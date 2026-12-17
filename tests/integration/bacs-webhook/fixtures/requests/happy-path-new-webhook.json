@@ -11,7 +11,7 @@
     "attemptNumber": 1
   },
   "payment": {
-    "paymentReference": "TEST-PAY-2026-00001"
+    "paymentReference": "INV01/NWL00001"
   },
   "detail": {
     "status": "PAID",

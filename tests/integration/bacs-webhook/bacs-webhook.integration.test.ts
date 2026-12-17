@@ -623,18 +623,21 @@ describe('BACS Webhook Integration Tests', () => {
       expect(dbRecord.raw_payload.detail.amount).toBe(999999999);
     });
 
-    test('6.4 Should handle different currency codes (GBP, EUR, USD)', async () => {
-      const currencies = ['GBP', 'EUR', 'USD'];
-      
-      for (let i = 0; i < currencies.length; i++) {
-        const currency = currencies[i];
+    test('6.4 Should accept GBP and reject EUR and USD (422)', async () => {
+      const cases = [
+        { currency: 'GBP', expectedStatus: 202 },
+        { currency: 'EUR', expectedStatus: 422 },
+        { currency: 'USD', expectedStatus: 422 },
+      ];
+
+      for (let i = 0; i < cases.length; i++) {
+        const { currency, expectedStatus } = cases[i];
         const payload = loadFixture('./fixtures/requests/happy-path-new-webhook.json');
-        // Generate unique eventId: abc00701, abc00702, abc00703
         const idNum = 701 + i;
         payload.event.eventId = `abc00${idNum}-0${idNum}-4000-8000-00000000000${i+1}`;
-        payload.payment.paymentReference = `TEST-PAY-${currency}`;
+        payload.payment.paymentReference = 'INV01/NWL00064';
         payload.detail.currency = currency;
-        
+
         const bodyString = JSON.stringify(payload);
         const headers = createBACSWebhookHeaders(bodyString, SIGNING_SECRET);
 
@@ -643,15 +646,77 @@ describe('BACS Webhook Integration Tests', () => {
           .set(headers)
           .send(payload);
 
-        expect(response.status).toBe(202);
-        
-        // Small delay to ensure database commit completes
+        expect(response.status).toBe(expectedStatus);
+
         await new Promise(resolve => setTimeout(resolve, 50));
-        
+
         const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
-        expect(dbRecord).toBeDefined();
-        expect(dbRecord.raw_payload.detail.currency).toBe(currency);
+        if (expectedStatus === 202) {
+          expect(dbRecord.raw_payload.detail.currency).toBe(currency);
+        } else {
+          expect(response.body.errorCode).toBe('VALIDATION_ERROR');
+          expect(dbRecord).toBeFalsy();
+        }
       }
+    });
+
+    test('6.6 Should store a correctly formatted paymentReference as pending', async () => {
+      const references = ['INV01/NWL00780', 'INV02/NWL00780', 'INV01/S3700080', 'INV02/S3700080'];
+
+      for (let i = 0; i < references.length; i++) {
+        const payload = loadFixture('./fixtures/requests/happy-path-new-webhook.json');
+        payload.event.eventId = `abc00${901 + i}-0${901 + i}-4000-8000-00000000000${i + 1}`;
+        payload.payment.paymentReference = references[i];
+
+        const bodyString = JSON.stringify(payload);
+        const response = await request(app)
+          .post(WEBHOOK_ENDPOINT)
+          .set(createBACSWebhookHeaders(bodyString, SIGNING_SECRET))
+          .send(payload);
+
+        expect(response.status).toBe(202);
+        const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
+        expect(dbRecord.status).toBe('pending');
+        expect(dbRecord.payment_id).toBe(references[i]);
+      }
+    });
+
+    test('6.7 Should store an incorrectly formatted paymentReference as failed so the relay skips it', async () => {
+      const references = ['INV01/CPO00780', 'inv01/NWL00780', 'PAY-SIG-001', 'INV01/S38000'];
+
+      for (let i = 0; i < references.length; i++) {
+        const payload = loadFixture('./fixtures/requests/happy-path-new-webhook.json');
+        payload.event.eventId = `abc00${911 + i}-0${911 + i}-4000-8000-00000000000${i + 1}`;
+        payload.payment.paymentReference = references[i];
+
+        const bodyString = JSON.stringify(payload);
+        const response = await request(app)
+          .post(WEBHOOK_ENDPOINT)
+          .set(createBACSWebhookHeaders(bodyString, SIGNING_SECRET))
+          .send(payload);
+
+        expect(response.status).toBe(202);
+        const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
+        expect(dbRecord.status).toBe('failed');
+        expect(dbRecord.enqueued_at).toBeNull();
+        expect(dbRecord.raw_payload.payment.paymentReference).toBe(references[i]);
+      }
+    });
+
+    test('6.8 Should reject a paymentReference longer than 14 characters (422)', async () => {
+      const payload = loadFixture('./fixtures/requests/happy-path-new-webhook.json');
+      payload.event.eventId = 'abc00921-0921-4000-8000-000000000001';
+      payload.payment.paymentReference = 'INV01/NWL007801';
+
+      const bodyString = JSON.stringify(payload);
+      const response = await request(app)
+        .post(WEBHOOK_ENDPOINT)
+        .set(createBACSWebhookHeaders(bodyString, SIGNING_SECRET))
+        .send(payload);
+
+      expect(response.status).toBe(422);
+      expect(response.body.errorCode).toBe('VALIDATION_ERROR');
+      expect(await verifyWebhookInDatabase(db, payload.event.eventId)).toBeFalsy();
     });
 
     test('6.5 Should handle different event types', async () => {
@@ -663,7 +728,7 @@ describe('BACS Webhook Integration Tests', () => {
         // Generate unique eventId: abc00801, abc00802, abc00803
         const idNum = 801 + i;
         payload.event.eventId = `abc00${idNum}-0${idNum}-4000-8000-00000000000${i+1}`;
-        payload.payment.paymentReference = `TEST-PAY-${eventType}`;
+        payload.payment.paymentReference = `INV0${i + 1}/S3700065`;
         payload.event.eventType = eventType;
         
         const bodyString = JSON.stringify(payload);

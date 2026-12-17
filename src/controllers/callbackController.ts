@@ -5,6 +5,8 @@ import { getRequestContext } from '../middlewares/requestContext';
 import { processWebhook } from '../services/paymentWebhookService';
 import { HTTP_STATUS } from '../constants/error.constants';
 import { checkDatabaseConnectivity } from '../database/db';
+import { shouldLogHealthCheck } from '../utils/healthCheckLogThrottle';
+import config from '../config/config';
 
 const logger = getLogger(module);
 
@@ -214,7 +216,10 @@ async function handleWebhookInternal(
  */
 async function healthCheck(_req: Request, res: Response): Promise<Response> {
   const start = Date.now();
-  logger.info(`[GOVPAY][WEBHOOK][STARTED][${FILE}][healthCheck] applicationId=n/a`);
+  const logSuccess = shouldLogHealthCheck('govpay-health');
+  if (logSuccess) {
+    logger.info(`[GOVPAY][WEBHOOK][STARTED][${FILE}][healthCheck] applicationId=n/a successful health checks are logged at most once every ${config.server.healthCheckLogIntervalMs}ms`);
+  }
   const health: any = {
     status: 'healthy',
     service: 'payment-webhook-receiver',
@@ -249,7 +254,9 @@ async function healthCheck(_req: Request, res: Response): Promise<Response> {
     return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json(health);
   }
 
-  logger.info(`[GOVPAY][WEBHOOK][ENDED][${FILE}][healthCheck] status=${health.status} durationMs=${Date.now() - start}`);
+  if (logSuccess) {
+    logger.info(`[GOVPAY][WEBHOOK][ENDED][${FILE}][healthCheck] status=${health.status} durationMs=${Date.now() - start}`);
+  }
   return res.status(HTTP_STATUS.OK).json(health);
 }
 

@@ -60,7 +60,7 @@ export function createBACSWebhookHeaders(
  * Load JSON fixture file
  */
 export function loadFixture(fixturePath: string): any {
-  return require(fixturePath);
+  return JSON.parse(JSON.stringify(require(fixturePath)));
 }
 
 /**

@@ -181,6 +181,7 @@ export const serverConfig = {
   requestTimeout: getNumberConfig('REQUEST_TIMEOUT', 25000),
   rateLimitWindowMs: getNumberConfig('RATE_LIMIT_WINDOW_MS', 60000),
   rateLimitMax: getNumberConfig('RATE_LIMIT_MAX', isLocal ? 100 : 20),
+  healthCheckLogIntervalMs: getNumberConfig('HEALTH_CHECK_LOG_INTERVAL_MS', 60 * 60 * 1000),
 };
 
 export const dbConfig = {

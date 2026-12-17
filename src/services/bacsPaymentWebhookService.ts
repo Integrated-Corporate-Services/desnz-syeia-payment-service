@@ -5,6 +5,9 @@ import { BACSWebhookPayload } from '../types/bacsWebhook.types';
 import {
   WEBHOOK_CREATOR,
   WEBHOOK_STATUS_PENDING,
+  WEBHOOK_STATUS_FAILED,
+  BACS_PAYMENT_REFERENCE_REGEX,
+  ERROR_CATEGORY_VALIDATION,
   ERROR_CATEGORY_DATABASE,
   ERROR_CATEGORY_CONFIGURATION,
 } from '../constants/bacs.constants';
@@ -20,6 +23,10 @@ interface BACSWebhookProcessingResult {
   paymentId: string;
   error?: string;
   errorCode?: string;
+}
+
+export function resolveWebhookStatus(paymentReference: string): string {
+  return BACS_PAYMENT_REFERENCE_REGEX.test(paymentReference) ? WEBHOOK_STATUS_PENDING : WEBHOOK_STATUS_FAILED;
 }
 
 export async function processBACSWebhook(
@@ -46,7 +53,12 @@ async function processBACSWebhookInternal(
   correlationId: string,
   startTime: number
 ): Promise<BACSWebhookProcessingResult> {
-  logger.info(`[BACS][WEBHOOK][WEBHOOK_RECEIVED][${FILE}][processBACSWebhookInternal] processing BACS webhook - webhookId=${webhookId} paymentId=${paymentId} eventType=${event.event.eventType} status=${WEBHOOK_STATUS_PENDING} paymentStatus=${event.detail.status} source=${event.event.source} correlationId=${correlationId}`);
+  const webhookStatus = resolveWebhookStatus(paymentId);
+  logger.info(`[BACS][WEBHOOK][WEBHOOK_RECEIVED][${FILE}][processBACSWebhookInternal] processing BACS webhook - webhookId=${webhookId} paymentId=${paymentId} eventType=${event.event.eventType} status=${webhookStatus} paymentStatus=${event.detail.status} source=${event.event.source} correlationId=${correlationId}`);
+
+  if (webhookStatus === WEBHOOK_STATUS_FAILED) {
+    logger.warn(`[BACS][WEBHOOK][INVALID_PAYMENT_REFERENCE][${FILE}][processBACSWebhookInternal] paymentReference does not match ${BACS_PAYMENT_REFERENCE_REGEX} - storing with status=${WEBHOOK_STATUS_FAILED} so it is not relayed category=${ERROR_CATEGORY_VALIDATION} - webhookId=${webhookId} paymentId=${paymentId} correlationId=${correlationId}`);
+  }
 
   if (!config.features.callbackServiceEnabled) {
     logger.error(`[BACS][WEBHOOK][FAILED][${FILE}][processBACSWebhookInternal] error=callback_service_disabled category=${ERROR_CATEGORY_CONFIGURATION} code=${ERROR_CODES.CONFIGURATION_ERROR} - webhookId=${webhookId} correlationId=${correlationId}`);
@@ -66,7 +78,7 @@ async function processBACSWebhookInternal(
       webhook_id: webhookId,
       payment_id: paymentId,
       event_type: event.event.eventType,
-      status: WEBHOOK_STATUS_PENDING,
+      status: webhookStatus,
       raw_payload: payloadJson,
       created_by: WEBHOOK_CREATOR,
       correlation_id: correlationId,
@@ -78,7 +90,7 @@ async function processBACSWebhookInternal(
     }
 
     const duration = Date.now() - startTime;
-    logger.info(`[BACS][WEBHOOK][WEBHOOK_STORED][${FILE}][processBACSWebhookInternal] webhook stored - webhookId=${webhookId} paymentId=${paymentId} eventType=${event.event.eventType} status=${WEBHOOK_STATUS_PENDING} paymentStatus=${event.detail.status} durationMs=${duration} correlationId=${correlationId}`);
+    logger.info(`[BACS][WEBHOOK][WEBHOOK_STORED][${FILE}][processBACSWebhookInternal] webhook stored - webhookId=${webhookId} paymentId=${paymentId} eventType=${event.event.eventType} status=${webhookStatus} paymentStatus=${event.detail.status} durationMs=${duration} correlationId=${correlationId}`);
 
     return { success: true, isDuplicate: false, paymentId };
   } catch (error: any) {
