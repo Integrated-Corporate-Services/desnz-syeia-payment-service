@@ -7,6 +7,9 @@ import {
   WEBHOOK_STATUS_PENDING,
   WEBHOOK_STATUS_FAILED,
   BACS_PAYMENT_REFERENCE_REGEX,
+  RELAYABLE_EVENT_TYPES,
+  RELAYABLE_PAYMENT_STATUSES,
+  NOT_RELAYABLE_REASON,
   ERROR_CATEGORY_VALIDATION,
   ERROR_CATEGORY_DATABASE,
   ERROR_CATEGORY_CONFIGURATION,
@@ -25,8 +28,22 @@ interface BACSWebhookProcessingResult {
   errorCode?: string;
 }
 
-export function resolveWebhookStatus(paymentReference: string): string {
-  return BACS_PAYMENT_REFERENCE_REGEX.test(paymentReference) ? WEBHOOK_STATUS_PENDING : WEBHOOK_STATUS_FAILED;
+export interface WebhookStatusDecision {
+  status: string;
+  reason: string | null;
+}
+
+export function resolveWebhookStatus(event: BACSWebhookPayload): WebhookStatusDecision {
+  if (!RELAYABLE_EVENT_TYPES.includes(event.event.eventType)) {
+    return { status: WEBHOOK_STATUS_FAILED, reason: NOT_RELAYABLE_REASON.UNSUPPORTED_EVENT_TYPE };
+  }
+  if (!RELAYABLE_PAYMENT_STATUSES.includes(event.detail.status)) {
+    return { status: WEBHOOK_STATUS_FAILED, reason: NOT_RELAYABLE_REASON.UNSUPPORTED_PAYMENT_STATUS };
+  }
+  if (!BACS_PAYMENT_REFERENCE_REGEX.test(event.payment.paymentReference)) {
+    return { status: WEBHOOK_STATUS_FAILED, reason: NOT_RELAYABLE_REASON.INVALID_PAYMENT_REFERENCE };
+  }
+  return { status: WEBHOOK_STATUS_PENDING, reason: null };
 }
 
 export async function processBACSWebhook(
@@ -53,11 +70,11 @@ async function processBACSWebhookInternal(
   correlationId: string,
   startTime: number
 ): Promise<BACSWebhookProcessingResult> {
-  const webhookStatus = resolveWebhookStatus(paymentId);
+  const { status: webhookStatus, reason: notRelayableReason } = resolveWebhookStatus(event);
   logger.info(`[BACS][WEBHOOK][WEBHOOK_RECEIVED][${FILE}][processBACSWebhookInternal] processing BACS webhook - webhookId=${webhookId} paymentId=${paymentId} eventType=${event.event.eventType} status=${webhookStatus} paymentStatus=${event.detail.status} source=${event.event.source} correlationId=${correlationId}`);
 
   if (webhookStatus === WEBHOOK_STATUS_FAILED) {
-    logger.warn(`[BACS][WEBHOOK][INVALID_PAYMENT_REFERENCE][${FILE}][processBACSWebhookInternal] paymentReference does not match ${BACS_PAYMENT_REFERENCE_REGEX} - storing with status=${WEBHOOK_STATUS_FAILED} so it is not relayed category=${ERROR_CATEGORY_VALIDATION} - webhookId=${webhookId} paymentId=${paymentId} correlationId=${correlationId}`);
+    logger.warn(`[BACS][WEBHOOK][NOT_RELAYABLE][${FILE}][processBACSWebhookInternal] webhook is not a valid payment status update - storing with status=${WEBHOOK_STATUS_FAILED} so it is not relayed reason=${notRelayableReason} eventType=${event.event.eventType} paymentStatus=${event.detail.status} category=${ERROR_CATEGORY_VALIDATION} - webhookId=${webhookId} paymentId=${paymentId} correlationId=${correlationId}`);
   }
 
   if (!config.features.callbackServiceEnabled) {
@@ -82,6 +99,7 @@ async function processBACSWebhookInternal(
       raw_payload: payloadJson,
       created_by: WEBHOOK_CREATOR,
       correlation_id: correlationId,
+      updated_by: webhookStatus === WEBHOOK_STATUS_FAILED ? WEBHOOK_CREATOR : undefined,
     });
 
     if (createResult && createResult.isDuplicate) {

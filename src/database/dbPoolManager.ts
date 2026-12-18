@@ -1,23 +1,3 @@
-/**
- * Database Pool Manager with On-Demand Password Rotation
- * 
- * Supports two credential modes:
- * 1. DB_CREDENTIALS (ECS valueFrom) - Recommended for production
- *    - Initial credentials loaded from DB_CREDENTIALS (JSON injected by ECS)
- *    - On authentication failure, fetches fresh credentials from DB_CREDENTIALS_SECRET_ARN
- *    - No ECS restart required for password rotation
- * 
- * 2. Environment Variables - Fallback mode
- *    - Uses DB_HOST, DB_USER, DB_PASSWORD directly
- *    - No automatic password rotation support
- *    - Requires container restart for password changes
- * 
- * Environment Variables:
- * - DB_CREDENTIALS: JSON credentials injected by ECS (optional, recommended for rotation)
- * - DB_CREDENTIALS_SECRET_ARN: Secrets Manager ARN for fetching rotated passwords (required for rotation)
- * - DB_HOST, DB_PORT, DB_NAME: Database connection details
- */
-
 import { Pool, PoolConfig } from 'pg';
 import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
 import { dbConfig, getDbSecretConfig } from '../config/config';
@@ -222,10 +202,6 @@ class DatabasePoolManager {
    */
   private setupEventHandlers(): void {
     if (!this.currentPool) return;
-
-    this.currentPool.on('connect', () => {
-      logger.debug('[DBPoolManager] New connection established');
-    });
 
     this.currentPool.on('error', (err: Error & { code?: string }) => {
       logger.error('[DBPoolManager] Pool error', { error: err });

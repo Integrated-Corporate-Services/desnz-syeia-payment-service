@@ -35,6 +35,7 @@ interface WebhookData {
   raw_payload: any;  // JSONB
   correlation_id?: string;
   created_by?: string;
+  updated_by?: string;
 }
 
 interface WebhookCreateResult {
@@ -71,6 +72,7 @@ export async function createWebhook(data: WebhookData): Promise<WebhookCreateRes
         data.raw_payload,
         data.created_by || 'inbound-event-receiver',
         data.correlation_id,
+        data.updated_by ?? null,
       ]);
 
       const row = result.rows?.[0];

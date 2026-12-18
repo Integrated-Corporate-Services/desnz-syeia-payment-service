@@ -23,8 +23,8 @@ export const HEADER_CORRELATION_ID = 'x-correlation-id';
 
 // Webhook processing
 export const WEBHOOK_CREATOR = 'BACS-webhook-receiver';
-export const WEBHOOK_STATUS_PENDING = 'pending';
-export const WEBHOOK_STATUS_FAILED = 'failed';
+export const WEBHOOK_STATUS_PENDING = 'PENDING';
+export const WEBHOOK_STATUS_FAILED = 'FAILED';
 
 // Event types
 export const EVENT_TYPE_PAYMENT_STATUS_UPDATE = 'PAYMENT_STATUS_UPDATE';
@@ -32,6 +32,15 @@ export const EVENT_TYPE_PAYMENT_STATUS_UPDATE = 'PAYMENT_STATUS_UPDATE';
 // Payment statuses
 export const PAYMENT_STATUS_PAID = 'PAID';
 export const PAYMENT_STATUS_FAILED = 'FAILED';
+
+export const RELAYABLE_EVENT_TYPES: readonly string[] = [EVENT_TYPE_PAYMENT_STATUS_UPDATE];
+export const RELAYABLE_PAYMENT_STATUSES: readonly string[] = [PAYMENT_STATUS_PAID];
+
+export const NOT_RELAYABLE_REASON = {
+  INVALID_PAYMENT_REFERENCE: 'invalid_payment_reference',
+  UNSUPPORTED_EVENT_TYPE: 'unsupported_event_type',
+  UNSUPPORTED_PAYMENT_STATUS: 'unsupported_payment_status',
+} as const;
 
 // Signature validation error messages
 export const ERROR_EMPTY_BODY = 'Empty body';
@@ -60,6 +69,7 @@ export const ERROR_EVENT_VERSION_FORMAT = 'eventVersion must be in format "X.Y" 
 export const ERROR_EVENT_VERSION_UNSUPPORTED = 'Only eventVersion "1.0" is supported';
 export const ERROR_OCCURRED_AT_REQUIRED = 'event.occurredAt is required';
 export const ERROR_OCCURRED_AT_INVALID = 'occurredAt must be a valid ISO 8601 date string';
+export const ERROR_OCCURRED_AT_NOT_REAL = 'occurredAt must be a real UTC date and time';
 export const ERROR_SOURCE_REQUIRED = 'event.source is required';
 
 // Callback section validation errors
@@ -85,6 +95,7 @@ export const ERROR_CURRENCY_REQUIRED = 'detail.currency is required';
 export const ERROR_CURRENCY_INVALID = 'Invalid currency. Must be one of: GBP';
 export const ERROR_PAYMENT_DATE_REQUIRED = 'detail.paymentDate is required';
 export const ERROR_PAYMENT_DATE_FORMAT = 'paymentDate must be in format YYYY-MM-DD';
+export const ERROR_PAYMENT_DATE_NOT_REAL = 'paymentDate must be a real calendar date';
 export const ERROR_BACS_REFERENCE_INVALID = 'bacsReference must be a non-empty string if present';
 
 // Field validation helper messages
