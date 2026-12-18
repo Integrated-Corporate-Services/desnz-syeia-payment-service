@@ -63,7 +63,7 @@ describe('processBACSWebhook', () => {
     expect(stored.updated_by).toBeUndefined();
   });
 
-  it('stores processing status pending when the payment status is FAILED', async () => {
+  it('stores status FAILED with updated_by set when the payment status is FAILED so it is not relayed', async () => {
     const event = buildEvent('FAILED');
     const raw = JSON.stringify(event);
 
@@ -76,7 +76,8 @@ describe('processBACSWebhook', () => {
     );
 
     const stored = createWebhook.mock.calls[0][0];
-    expect(stored.status).toBe('pending');
+    expect(stored.status).toBe('FAILED');
+    expect(stored.updated_by).toBe(WEBHOOK_CREATOR);
     expect(stored.raw_payload.detail.status).toBe('FAILED');
   });
 
@@ -128,10 +129,6 @@ describe('resolveWebhookStatus', () => {
     },
   );
 
-  it('returns pending for a FAILED payment status update', () => {
-    expect(resolveWebhookStatus(buildEvent('FAILED')).status).toBe(WEBHOOK_STATUS_PENDING);
-  });
-
   it.each(['PAYMENT_FAILED', 'PAYMENT_RECEIVED'])('returns FAILED with unsupported_event_type for %s', (eventType) => {
     expect(resolveWebhookStatus(buildEvent('PAID', eventType))).toEqual({
       status: WEBHOOK_STATUS_FAILED,
@@ -139,8 +136,8 @@ describe('resolveWebhookStatus', () => {
     });
   });
 
-  it('returns FAILED with unsupported_payment_status for PENDING', () => {
-    expect(resolveWebhookStatus(buildEvent('PENDING'))).toEqual({
+  it.each(['FAILED', 'PENDING'])('returns FAILED with unsupported_payment_status for %s', (status) => {
+    expect(resolveWebhookStatus(buildEvent(status))).toEqual({
       status: WEBHOOK_STATUS_FAILED,
       reason: NOT_RELAYABLE_REASON.UNSUPPORTED_PAYMENT_STATUS,
     });

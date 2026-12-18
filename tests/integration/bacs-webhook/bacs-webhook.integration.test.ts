@@ -153,7 +153,7 @@ describe('BACS Webhook Integration Tests', () => {
       expect(dbRecord.raw_payload.callback).toBeUndefined();
     });
 
-    test('1.4 Should accept webhook with FAILED payment status', async () => {
+    test('1.4 Should store a FAILED payment status as FAILED so the relay skips it', async () => {
       const payload = loadFixture('./fixtures/requests/happy-path-failed-payment.json');
       payload.event.eventId = 'abc00104-0104-4000-8000-000000000004';
       const bodyString = JSON.stringify(payload);
@@ -172,7 +172,9 @@ describe('BACS Webhook Integration Tests', () => {
 
       // Verify FAILED status stored
       const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
-      expect(dbRecord.status).toBe('pending');
+      expect(dbRecord.status).toBe('FAILED');
+      expect(dbRecord.updated_by).toBe('BACS-webhook-receiver');
+      expect(dbRecord.enqueued_at).toBeNull();
       expect(dbRecord.raw_payload.detail.status).toBe('FAILED');
     });
 

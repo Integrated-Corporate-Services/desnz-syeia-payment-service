@@ -34,7 +34,7 @@ export const PAYMENT_STATUS_PAID = 'PAID';
 export const PAYMENT_STATUS_FAILED = 'FAILED';
 
 export const RELAYABLE_EVENT_TYPES: readonly string[] = [EVENT_TYPE_PAYMENT_STATUS_UPDATE];
-export const RELAYABLE_PAYMENT_STATUSES: readonly string[] = [PAYMENT_STATUS_PAID, PAYMENT_STATUS_FAILED];
+export const RELAYABLE_PAYMENT_STATUSES: readonly string[] = [PAYMENT_STATUS_PAID];
 
 export const NOT_RELAYABLE_REASON = {
   INVALID_PAYMENT_REFERENCE: 'invalid_payment_reference',

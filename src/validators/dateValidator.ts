@@ -7,13 +7,13 @@ function isRealDay(year: number, month: number, day: number): boolean {
   return day <= daysInMonth;
 }
 
-export function isRealCalendarDate(value: string): boolean {
+export function isValidCalendarDate(value: string): boolean {
   const parts = DATE_PARTS_REGEX.exec(value);
   if (!parts) return false;
   return isRealDay(Number(parts[1]), Number(parts[2]), Number(parts[3]));
 }
 
-export function isRealUtcDateTime(value: string): boolean {
+export function isValidUtcDateTime(value: string): boolean {
   const parts = DATE_TIME_PARTS_REGEX.exec(value);
   if (!parts) return false;
   const [hour, minute, second] = [Number(parts[4]), Number(parts[5]), Number(parts[6])];

@@ -1,6 +1,6 @@
 import Joi from 'joi';
 import { BACS_EVENT_TYPES, BACS_PAYMENT_STATUSES, BACS_CURRENCY_CODES } from '../types/bacsWebhook.types';
-import { isRealCalendarDate, isRealUtcDateTime } from '../utils/calendarDate';
+import { isValidCalendarDate, isValidUtcDateTime } from './dateValidator';
 import { 
   SUPPORTED_EVENT_VERSION, 
   UUID_V4_REGEX, 
@@ -67,7 +67,7 @@ export const bacsWebhookSchema = Joi.object({
     occurredAt: Joi.string()
       .required()
       .regex(ISO_8601_UTC_REGEX)
-      .custom((value: string, helpers) => (isRealUtcDateTime(value) ? value : helpers.error('date.notReal')))
+      .custom((value: string, helpers) => (isValidUtcDateTime(value) ? value : helpers.error('date.notReal')))
       .messages({
         'string.empty': ERROR_OCCURRED_AT_REQUIRED,
         'any.required': ERROR_OCCURRED_AT_REQUIRED,
@@ -146,7 +146,7 @@ export const bacsWebhookSchema = Joi.object({
     paymentDate: Joi.string()
       .required()
       .regex(DATE_REGEX)
-      .custom((value: string, helpers) => (isRealCalendarDate(value) ? value : helpers.error('date.notReal')))
+      .custom((value: string, helpers) => (isValidCalendarDate(value) ? value : helpers.error('date.notReal')))
       .messages({
         'string.empty': ERROR_PAYMENT_DATE_REQUIRED,
         'any.required': ERROR_PAYMENT_DATE_REQUIRED,
