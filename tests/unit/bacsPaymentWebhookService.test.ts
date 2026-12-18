@@ -57,7 +57,7 @@ describe('processBACSWebhook', () => {
     expect(createWebhook).toHaveBeenCalledTimes(1);
     const stored = createWebhook.mock.calls[0][0];
     expect(stored.status).toBe(WEBHOOK_STATUS_PENDING);
-    expect(stored.status).toBe('pending');
+    expect(stored.status).toBe('PENDING');
     expect(stored.raw_payload.detail.status).toBe('PAID');
     expect(stored.webhook_id).toBe(event.event.eventId);
     expect(stored.updated_by).toBeUndefined();

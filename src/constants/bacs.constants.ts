@@ -23,7 +23,7 @@ export const HEADER_CORRELATION_ID = 'x-correlation-id';
 
 // Webhook processing
 export const WEBHOOK_CREATOR = 'BACS-webhook-receiver';
-export const WEBHOOK_STATUS_PENDING = 'pending';
+export const WEBHOOK_STATUS_PENDING = 'PENDING';
 export const WEBHOOK_STATUS_FAILED = 'FAILED';
 
 // Event types

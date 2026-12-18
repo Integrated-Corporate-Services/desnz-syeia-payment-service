@@ -92,7 +92,7 @@ describe('BACS Webhook Integration Tests', () => {
       expect(dbRecord.webhook_id).toBe(payload.event.eventId);
       expect(dbRecord.payment_id).toBe(payload.payment.paymentReference);
       expect(dbRecord.event_type).toBe(payload.event.eventType);
-      expect(dbRecord.status).toBe('pending');
+      expect(dbRecord.status).toBe('PENDING');
       expect(dbRecord.raw_payload.detail.status).toBe(payload.detail.status);
       expect(dbRecord.enqueued_at).toBeNull(); // Relay hasn't polled yet
     });
@@ -678,7 +678,7 @@ describe('BACS Webhook Integration Tests', () => {
 
         expect(response.status).toBe(202);
         const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
-        expect(dbRecord.status).toBe('pending');
+        expect(dbRecord.status).toBe('PENDING');
         expect(dbRecord.payment_id).toBe(references[i]);
       }
     });
@@ -774,7 +774,7 @@ describe('BACS Webhook Integration Tests', () => {
         const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
         expect(dbRecord).toBeDefined();
         expect(dbRecord.event_type).toBe(eventType);
-        expect(dbRecord.status).toBe(eventType === 'PAYMENT_STATUS_UPDATE' ? 'pending' : 'FAILED');
+        expect(dbRecord.status).toBe(eventType === 'PAYMENT_STATUS_UPDATE' ? 'PENDING' : 'FAILED');
         expect(dbRecord.updated_by).toBe(eventType === 'PAYMENT_STATUS_UPDATE' ? null : 'BACS-webhook-receiver');
       }
     });
