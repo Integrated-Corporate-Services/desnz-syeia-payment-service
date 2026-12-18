@@ -74,8 +74,6 @@ export const BACS_EVENT_TYPES = {
  */
 export const BACS_CURRENCY_CODES = {
   GBP: 'GBP',
-  EUR: 'EUR',
-  USD: 'USD',
 } as const;
 
 /**

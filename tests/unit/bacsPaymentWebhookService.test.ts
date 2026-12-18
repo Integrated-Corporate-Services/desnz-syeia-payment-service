@@ -2,9 +2,9 @@ jest.mock('../../src/repositories/paymentWebhookRepository', () => ({
   createWebhook: jest.fn(),
 }));
 
-import { processBACSWebhook } from '../../src/services/bacsPaymentWebhookService';
+import { processBACSWebhook, resolveWebhookStatus } from '../../src/services/bacsPaymentWebhookService';
 import * as paymentWebhookRepository from '../../src/repositories/paymentWebhookRepository';
-import { WEBHOOK_STATUS_PENDING } from '../../src/constants/bacs.constants';
+import { WEBHOOK_STATUS_PENDING, WEBHOOK_STATUS_FAILED } from '../../src/constants/bacs.constants';
 import { BACSWebhookPayload } from '../../src/types/bacsWebhook.types';
 
 const createWebhook = paymentWebhookRepository.createWebhook as jest.Mock;
@@ -77,5 +77,48 @@ describe('processBACSWebhook', () => {
     const stored = createWebhook.mock.calls[0][0];
     expect(stored.status).toBe('pending');
     expect(stored.raw_payload.detail.status).toBe('FAILED');
+  });
+
+  it('stores processing status failed when the payment reference format is invalid', async () => {
+    const event = buildEvent('PAID');
+    event.payment.paymentReference = 'INV01/CPO00045';
+    const raw = JSON.stringify(event);
+
+    const result = await processBACSWebhook(
+      event.event.eventId,
+      event.payment.paymentReference,
+      event,
+      raw,
+      'corr-3',
+    );
+
+    expect(result.success).toBe(true);
+    const stored = createWebhook.mock.calls[0][0];
+    expect(stored.status).toBe(WEBHOOK_STATUS_FAILED);
+    expect(stored.raw_payload.payment.paymentReference).toBe('INV01/CPO00045');
+  });
+});
+
+describe('resolveWebhookStatus', () => {
+  it.each(['INV01/NWL00780', 'INV02/NWL00780', 'INV01/S3700080', 'INV02/S3700080'])(
+    'returns pending for %s',
+    (paymentReference) => {
+      expect(resolveWebhookStatus(paymentReference)).toBe(WEBHOOK_STATUS_PENDING);
+    },
+  );
+
+  it.each([
+    'INV01/CPO00780',
+    'inv01/NWL00780',
+    'INV1/NWL00780',
+    'INV01-NWL00780',
+    'INV01/NWL0078',
+    'INV01/NWL0078X',
+    'INV01/S370008',
+    'INV01/S3800080',
+    ' INV01/NWL0078',
+    'PAY-SIG-001',
+  ])('returns failed for %s', (paymentReference) => {
+    expect(resolveWebhookStatus(paymentReference)).toBe(WEBHOOK_STATUS_FAILED);
   });
 });
