@@ -697,9 +697,34 @@ describe('BACS Webhook Integration Tests', () => {
 
         expect(response.status).toBe(202);
         const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
-        expect(dbRecord.status).toBe('failed');
+        expect(dbRecord.status).toBe('FAILED');
+        expect(dbRecord.updated_by).toBe('BACS-webhook-receiver');
         expect(dbRecord.enqueued_at).toBeNull();
         expect(dbRecord.raw_payload.payment.paymentReference).toBe(references[i]);
+      }
+    });
+
+    test('6.9 Should reject impossible paymentDate and occurredAt values (422)', async () => {
+      const cases = [
+        { eventId: 'abc00931-0931-4000-8000-000000000001', paymentDate: '2026-13-45' },
+        { eventId: 'abc00932-0932-4000-8000-000000000002', occurredAt: '2026-99-99T99:99:99Z' },
+      ];
+
+      for (const testCase of cases) {
+        const payload = loadFixture('./fixtures/requests/happy-path-new-webhook.json');
+        payload.event.eventId = testCase.eventId;
+        if (testCase.paymentDate) payload.detail.paymentDate = testCase.paymentDate;
+        if (testCase.occurredAt) payload.event.occurredAt = testCase.occurredAt;
+
+        const bodyString = JSON.stringify(payload);
+        const response = await request(app)
+          .post(WEBHOOK_ENDPOINT)
+          .set(createBACSWebhookHeaders(bodyString, SIGNING_SECRET))
+          .send(payload);
+
+        expect(response.status).toBe(422);
+        expect(response.body.errorCode).toBe('VALIDATION_ERROR');
+        expect(await verifyWebhookInDatabase(db, payload.event.eventId)).toBeFalsy();
       }
     });
 
@@ -719,7 +744,7 @@ describe('BACS Webhook Integration Tests', () => {
       expect(await verifyWebhookInDatabase(db, payload.event.eventId)).toBeFalsy();
     });
 
-    test('6.5 Should handle different event types', async () => {
+    test('6.5 Should store only PAYMENT_STATUS_UPDATE as pending and other event types as FAILED', async () => {
       const eventTypes = ['PAYMENT_STATUS_UPDATE', 'PAYMENT_RECEIVED', 'PAYMENT_FAILED'];
       
       for (let i = 0; i < eventTypes.length; i++) {
@@ -747,6 +772,8 @@ describe('BACS Webhook Integration Tests', () => {
         const dbRecord = await verifyWebhookInDatabase(db, payload.event.eventId);
         expect(dbRecord).toBeDefined();
         expect(dbRecord.event_type).toBe(eventType);
+        expect(dbRecord.status).toBe(eventType === 'PAYMENT_STATUS_UPDATE' ? 'pending' : 'FAILED');
+        expect(dbRecord.updated_by).toBe(eventType === 'PAYMENT_STATUS_UPDATE' ? null : 'BACS-webhook-receiver');
       }
     });
   });
