@@ -8,6 +8,8 @@ import { HTTP_STATUS, ERROR_CODES, ERROR_CATEGORIES } from '../constants/error.c
 import { BACSWebhookPayload } from '../types/bacsWebhook.types';
 import { serializeWebhookPayload } from '../utils/webhookUtils';
 import { createSanitizedErrorLog } from '../utils/errorSanitizer';
+import { shouldLogHealthCheck } from '../utils/healthCheckLogThrottle';
+import config from '../config/config';
 import {
   OUTCOME_SUCCESS,
   OUTCOME_DUPLICATE,
@@ -125,7 +127,10 @@ async function handleBACSWebhookInternal(
 
 async function BACSHealthCheck(_req: Request, res: Response): Promise<Response> {
   const start = Date.now();
-  logger.info(`[BACS][WEBHOOK][STARTED][${FILE}][BACSHealthCheck]`);
+  const logSuccess = shouldLogHealthCheck('bacs-health');
+  if (logSuccess) {
+    logger.info(`[BACS][WEBHOOK][STARTED][${FILE}][BACSHealthCheck] successful health checks are logged at most once every ${config.server.healthCheckLogIntervalMs}ms`);
+  }
   const health = {
     status: 'healthy' as 'healthy' | 'unhealthy',
     service: 'bacs-webhook-receiver',
@@ -156,7 +161,9 @@ async function BACSHealthCheck(_req: Request, res: Response): Promise<Response> 
     return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json(health);
   }
 
-  logger.info(`[BACS][WEBHOOK][ENDED][${FILE}][BACSHealthCheck] status=${health.status} durationMs=${Date.now() - start}`);
+  if (logSuccess) {
+    logger.info(`[BACS][WEBHOOK][ENDED][${FILE}][BACSHealthCheck] status=${health.status} durationMs=${Date.now() - start}`);
+  }
   return res.status(HTTP_STATUS.OK).json(health);
 }
 

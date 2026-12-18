@@ -7,7 +7,7 @@
     "source": "UKSBS-SYSTEM"
   },
   "payment": {
-    "paymentReference": "TEST-PAY-NEG"
+    "paymentReference": "INV01/NWL00001"
   },
   "detail": {
     "status": "PAID",

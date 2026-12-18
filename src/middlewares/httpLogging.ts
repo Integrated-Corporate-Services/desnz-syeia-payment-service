@@ -4,6 +4,7 @@
 import { Request, Response, NextFunction } from 'express';
 import getLogger from '../utils/loggerHelper';
 import { getRequestContext } from './requestContext';
+import { isHealthCheckPath, shouldLogHealthCheck } from '../utils/healthCheckLogThrottle';
 
 const logger = getLogger(module);
 
@@ -20,6 +21,10 @@ export function httpLoggingMiddleware(req: Request, res: Response, next: NextFun
 
   // Skip logging for excluded paths (health checks)
   if (EXCLUDED_PATHS.includes(req.path)) {
+    return next();
+  }
+
+  if (isHealthCheckPath(req.path) && !shouldLogHealthCheck(`http:${req.method}:${req.path}`)) {
     return next();
   }
 
