@@ -103,8 +103,7 @@ function validateKeyStrength(
 export function validateSigningKeyConfiguration(
   config: SigningKeyConfig
 ): SigningKeyValidationResult {
-  const { govPaySigningKey, bacsSigningKey, environment } = config;
-  const normalizedEnv = environment.toLowerCase();
+  const { govPaySigningKey, bacsSigningKey } = config;
 
   const govPayExistsResult = validateKeyExists(govPaySigningKey, 'GOVPAY_WEBHOOK_SIGNING_KEY');
   if (!govPayExistsResult.isValid) {

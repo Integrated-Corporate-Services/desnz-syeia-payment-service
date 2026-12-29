@@ -2,9 +2,10 @@ import { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import getLogger from '../utils/loggerHelper';
 import { getRequestContext } from '../middlewares/requestContext';
-import { processWebhook } from '../services/paymentWebhookService';
+import { processWebhook, WebhookProcessingResult } from '../services/paymentWebhookService';
 import { HTTP_STATUS } from '../constants/error.constants';
 import { runHealthCheck } from '../utils/healthCheckLogger';
+import { serializeWebhookPayload } from '../utils/webhookUtils';
 
 const logger = getLogger(module);
 
@@ -12,7 +13,6 @@ const FILE = 'callbackController.ts';
 
 const WEBHOOK_STATUS = {
   DUPLICATE: 'duplicate',
-  RETRYABLE_ERROR: 'retryable_error',
   PERMANENT_ERROR: 'permanent_error',
   ERROR: 'error',
 } as const;
@@ -30,13 +30,6 @@ interface WebhookEvent {
 interface WebhookRequest extends Request {
   webhookEvent?: WebhookEvent;
   paymentId?: string;
-}
-
-interface WebhookProcessingResult {
-  success: boolean;
-  isDuplicate?: boolean;
-  retryable?: boolean;
-  error?: string;
 }
 
 interface WebhookResponse {
@@ -58,21 +51,6 @@ function isValidWebhookEvent(event: unknown): event is WebhookEvent {
 
   const webhookEvent = event as WebhookEvent;
   return typeof webhookEvent.event_type === 'string' && webhookEvent.event_type.length > 0;
-}
-
-/**
- * Safely serializes request body to string
- */
-function serializePayload(body: unknown): string {
-  try {
-    if (typeof body === 'string') {
-      return body;
-    }
-    return JSON.stringify(body);
-  } catch (error) {
-    logger.warn(`[GOVPAY][WEBHOOK][PAYLOAD_SERIALIZE_FAILED][${FILE}][serializePayload] failed to serialize webhook payload - error=${error instanceof Error ? error.message : String(error)}`);
-    return '{}';
-  }
 }
 
 /**
@@ -136,7 +114,7 @@ async function handleWebhookInternal(
   logger.info(`[GOVPAY][WEBHOOK][WEBHOOK_RECEIVED][${FILE}][handleWebhookInternal] webhook received - webhookId=${webhookId} paymentId=${paymentId} eventType=${webhookEvent.event_type} correlationId=${correlationId}`);
 
   try {
-    const rawPayload = serializePayload(req.body);
+    const rawPayload = serializeWebhookPayload(req.body);
 
     const result: WebhookProcessingResult = await processWebhook(
       webhookId,
@@ -169,17 +147,6 @@ async function handleWebhookInternal(
         paymentId: webhookEvent.resource_id,
         event_type: webhookEvent.event_type,
         receivedAt: new Date().toISOString(),
-      } as WebhookResponse);
-    }
-
-    if (result.retryable) {
-      logger.error(`[GOVPAY][WEBHOOK][FAILED][${FILE}][handleWebhookInternal] outcome=retryable_error error=${result.error} - webhookId=${webhookId} paymentId=${paymentId} correlationId=${correlationId}`);
-
-      return res.status(HTTP_STATUS.ACCEPTED).json({
-        status: WEBHOOK_STATUS.RETRYABLE_ERROR,
-        webhookId,
-        paymentId,
-        message: 'Webhook accepted but processing failed temporarily',
       } as WebhookResponse);
     }
 

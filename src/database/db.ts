@@ -51,27 +51,6 @@ export async function withTransaction<T>(
   }
 }
 
-export async function withTransactionIsolation<T>(
-  isolationLevel: 'READ COMMITTED' | 'REPEATABLE READ' | 'SERIALIZABLE',
-  callback: (client: PoolClient) => Promise<T>
-): Promise<T> {
-  const client = await getClient();
-  
-  try {
-    await client.query('BEGIN');
-    await client.query(`SET TRANSACTION ISOLATION LEVEL ${isolationLevel}`);
-    const result = await callback(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (error) {
-    await client.query('ROLLBACK');
-    logger.error(`[${getLogDomain()}][DATABASE][TRANSACTION_ROLLED_BACK][${FILE}][withTransactionIsolation] transaction rolled back - isolationLevel=${isolationLevel} error=${error instanceof Error ? error.message : String(error)}`);
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
 /**
  * Check database connectivity
  * Used for health checks
@@ -90,44 +69,12 @@ export async function checkDatabaseConnectivity(): Promise<{ connected: boolean;
   }
 }
 
-// For backward compatibility, create a proxy object that looks like a Pool
-// but initializes it lazily on first use
-const dbProxy: any = {
-  query: async (...args: any[]) => {
+const dbProxy = {
+  query: async (text: string, values?: unknown[]) => {
     const currentPool = await getPool();
-    return (currentPool.query as any)(...args);
+    return currentPool.query(text, values);
   },
-  connect: async () => {
-    const currentPool = await getPool();
-    return currentPool.connect();
-  },
-  getClient: async () => getClient(),
-  withTransaction: <T>(callback: (client: PoolClient) => Promise<T>) => withTransaction(callback),
-  withTransactionIsolation: <T>(
-    isolationLevel: 'READ COMMITTED' | 'REPEATABLE READ' | 'SERIALIZABLE',
-    callback: (client: PoolClient) => Promise<T>
-  ) => withTransactionIsolation(isolationLevel, callback),
   end: async () => closePool(),
-  on: (event: any, listener: any) => {
-    // This will be set up once pool is initialized
-    getPool()
-      .then((p) => (p as any).on(event, listener))
-      .catch((error) => {
-        logger.error(`[${getLogDomain()}][DATABASE][LISTENER_ATTACH_FAILED][${FILE}][on] could not attach pool event listener - error=${error instanceof Error ? error.message : String(error)}`);
-      });
-  },
-  get totalCount() {
-    // Pool stats require async access - return 0 for backward compatibility
-    return 0;
-  },
-  get idleCount() {
-    // Pool stats require async access - return 0 for backward compatibility
-    return 0;
-  },
-  get waitingCount() {
-    // Pool stats require async access - return 0 for backward compatibility
-    return 0;
-  },
 };
 
 export default dbProxy;

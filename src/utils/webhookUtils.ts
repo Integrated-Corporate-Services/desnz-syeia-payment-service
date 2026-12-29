@@ -3,35 +3,16 @@
  * Provides reusable utilities for webhook processing across different webhook types
  */
 
-import { v4 as uuidv4, validate as uuidValidate } from 'uuid';
 import getLogger from './loggerHelper';
 import { getLogDomain } from './logDomain';
 
 const logger = getLogger(module);
 
-/**
- * Validates and sanitizes webhook signature header for correlation tracking
- * Accepts HMAC-SHA256 hex (64 chars) or UUID format
- * Falls back to generating a new UUID if invalid
- * 
- * @param headerValue - The signature header value (typically Pay-Signature)
- * @returns Sanitized correlation ID
- */
-export function getValidSignatureOrGenerateId(headerValue: unknown): string {
-  if (typeof headerValue === 'string' && headerValue.length > 0 && headerValue.length <= 128) {
-    const sanitized = headerValue.trim();
-    
-    // Accept HMAC-SHA256 hex (64 characters) or UUID format
-    if (sanitized.length === 64 && /^[0-9a-f]{64}$/i.test(sanitized)) {
-      return sanitized;
-    }
-    
-    if (uuidValidate(sanitized)) {
-      return sanitized;
-    }
-  }
-  
-  return uuidv4();
+type HeaderMap = Record<string, string | string[] | undefined>;
+
+interface RequestWithBody {
+  body?: unknown;
+  rawBody?: string;
 }
 
 /**
@@ -53,19 +34,11 @@ export function serializeWebhookPayload(body: unknown): string {
   }
 }
 
-/**
- * Extracts correlation ID from request headers
- * Checks multiple common header names in priority order
- * 
- * @param headers - Express request headers
- * @returns Correlation ID or 'unknown'
- */
-export function extractCorrelationId(headers: Record<string, string | string[] | undefined>): string {
-  const correlationId = 
-    headers['x-correlation-id'] || 
-    headers['x-request-id'] || 
-    headers['pay-signature'] ||
-    'unknown';
-    
-  return Array.isArray(correlationId) ? correlationId[0] : String(correlationId);
+export function getHeaderValue(headers: HeaderMap, name: string): string | undefined {
+  const value = headers[name];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export function getRawBody(req: RequestWithBody): string {
+  return req.rawBody || (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
 }

@@ -17,14 +17,3 @@ export function buildValidationErrorResponse(error: string): BACSWebhookResponse
   return { error };
 }
 
-export function buildRetryableErrorResponse(error: string): BACSWebhookResponse {
-  return { error };
-}
-
-export function buildPermanentErrorResponse(error: string): BACSWebhookResponse {
-  return { error };
-}
-
-export function buildUnexpectedErrorResponse(): BACSWebhookResponse {
-  return { error: 'Unexpected error processing webhook' };
-}

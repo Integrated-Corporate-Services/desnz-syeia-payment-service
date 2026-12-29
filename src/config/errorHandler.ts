@@ -1,6 +1,6 @@
 import { Express, Request, Response, NextFunction } from 'express';
 import getLogger from '../utils/loggerHelper';
-import { resolveLogDomain } from '../utils/logDomain';
+import { BACS_ROUTE_PREFIX, GOVPAY_ROUTE_PREFIX, resolveLogDomain } from '../utils/logDomain';
 
 const logger = getLogger(module);
 
@@ -17,12 +17,12 @@ export function registerErrorHandler(app: Express): void {
       method: req.method,
       availableRoutes: {
         govukPay: {
-          health: 'GET /callback/health',
-          webhook: 'POST /callback/payment',
+          health: `GET ${GOVPAY_ROUTE_PREFIX}/health`,
+          webhook: `POST ${GOVPAY_ROUTE_PREFIX}/payment`,
         },
         uksbs: {
-          health: 'GET /webhooks/payments/health',
-          webhook: 'POST /webhooks/payments/payment',
+          health: `GET ${BACS_ROUTE_PREFIX}/health`,
+          webhook: `POST ${BACS_ROUTE_PREFIX}/payments`,
         },
         general: {
           health: 'GET /health',
@@ -32,7 +32,7 @@ export function registerErrorHandler(app: Express): void {
     });
   });
 
-  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof SyntaxError && 'body' in err) {
       logger.warn(`[${resolveLogDomain(req.path)}][HTTP][INVALID_JSON][${FILE}][errorHandler] invalid JSON in request body - method=${req.method} path=${req.path} HttpStatus=400 error=${err.message}`);
       return res.status(400).json({ error: 'Invalid JSON in request body' });

@@ -5,7 +5,7 @@ import { Request, Response, NextFunction } from 'express';
  * Security headers middleware
  * Adds standard security headers to all responses
  */
-export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction) {
+export function securityHeadersMiddleware(_req: Request, res: Response, next: NextFunction) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-XSS-Protection', '1; mode=block');

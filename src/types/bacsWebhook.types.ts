@@ -76,36 +76,3 @@ export const BACS_CURRENCY_CODES = {
   GBP: 'GBP',
 } as const;
 
-/**
- * Validation Error Response
- */
-export interface BACSValidationError {
-  field: string;
-  message: string;
-  value?: any;
-}
-
-/**
- * Validation Result
- */
-export interface BACSValidationResult {
-  valid: boolean;
-  errors: BACSValidationError[];
-}
-
-/**
- * Type guard for BACS webhook payload
- * Note: callback is optional
- */
-export function isBACSWebhookPayload(payload: any): payload is BACSWebhookPayload {
-  return (
-    payload &&
-    typeof payload === 'object' &&
-    payload.event &&
-    typeof payload.event === 'object' &&
-    payload.payment &&
-    typeof payload.payment === 'object' &&
-    payload.detail &&
-    typeof payload.detail === 'object'
-  );
-}
