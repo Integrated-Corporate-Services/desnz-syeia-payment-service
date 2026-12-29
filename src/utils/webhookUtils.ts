@@ -5,6 +5,7 @@
 
 import { v4 as uuidv4, validate as uuidValidate } from 'uuid';
 import getLogger from './loggerHelper';
+import { getLogDomain } from './logDomain';
 
 const logger = getLogger(module);
 
@@ -47,9 +48,7 @@ export function serializeWebhookPayload(body: unknown): string {
     }
     return JSON.stringify(body);
   } catch (error) {
-    logger.warn('[WebhookUtils] Failed to serialize webhook payload', {
-      error: error instanceof Error ? error.message : String(error),
-    });
+    logger.warn(`[${getLogDomain()}][WEBHOOK][PAYLOAD_SERIALIZE_FAILED][webhookUtils.ts][serializeWebhookPayload] could not serialise webhook payload - error=${error instanceof Error ? error.message : String(error)}`);
     return '{}';
   }
 }

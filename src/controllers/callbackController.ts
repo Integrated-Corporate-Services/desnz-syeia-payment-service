@@ -4,9 +4,7 @@ import getLogger from '../utils/loggerHelper';
 import { getRequestContext } from '../middlewares/requestContext';
 import { processWebhook } from '../services/paymentWebhookService';
 import { HTTP_STATUS } from '../constants/error.constants';
-import { checkDatabaseConnectivity } from '../database/db';
-import { shouldLogHealthCheck } from '../utils/healthCheckLogThrottle';
-import config from '../config/config';
+import { runHealthCheck } from '../utils/healthCheckLogger';
 
 const logger = getLogger(module);
 
@@ -215,49 +213,14 @@ async function handleWebhookInternal(
  * Returns 200 if all checks pass, 503 if any check fails
  */
 async function healthCheck(_req: Request, res: Response): Promise<Response> {
-  const start = Date.now();
-  const logSuccess = shouldLogHealthCheck('govpay-health');
-  if (logSuccess) {
-    logger.info(`[GOVPAY][WEBHOOK][STARTED][${FILE}][healthCheck] applicationId=n/a successful health checks are logged at most once every ${config.server.healthCheckLogIntervalMs}ms`);
-  }
-  const health: any = {
-    status: 'healthy',
+  const { statusCode, body } = await runHealthCheck({
+    domain: 'GOVPAY',
+    key: 'govpay-health',
+    file: FILE,
+    method: 'healthCheck',
     service: 'payment-webhook-receiver',
-    timestamp: new Date().toISOString(),
-    checks: {},
-  };
-
-  // Check database connectivity
-  try {
-    const dbCheck = await checkDatabaseConnectivity();
-    health.checks.database = {
-      status: dbCheck.connected ? 'up' : 'down',
-      latency_ms: dbCheck.latencyMs,
-    };
-
-    if (dbCheck.error) {
-      health.checks.database.error = dbCheck.error;
-    }
-
-    if (!dbCheck.connected) {
-      health.status = 'unhealthy';
-      logger.error(`[GOVPAY][WEBHOOK][FAILED][${FILE}][healthCheck] error=database_connectivity_check_failed - error=${dbCheck.error} durationMs=${Date.now() - start}`);
-      return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json(health);
-    }
-  } catch (error) {
-    health.status = 'unhealthy';
-    health.checks.database = {
-      status: 'down',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
-    logger.error(`[GOVPAY][WEBHOOK][FAILED][${FILE}][healthCheck] error=${error instanceof Error ? error.message : String(error)} durationMs=${Date.now() - start}`);
-    return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json(health);
-  }
-
-  if (logSuccess) {
-    logger.info(`[GOVPAY][WEBHOOK][ENDED][${FILE}][healthCheck] status=${health.status} durationMs=${Date.now() - start}`);
-  }
-  return res.status(HTTP_STATUS.OK).json(health);
+  });
+  return res.status(statusCode).json(body);
 }
 
 export { handleWebhook, healthCheck };

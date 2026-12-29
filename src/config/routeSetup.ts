@@ -2,10 +2,11 @@ import { Express, Request, Response } from 'express';
 import callbackRoutes from '../routes/callback';
 import bacsWebhookRoutes from '../routes/bacsWebhook';
 import { HTTP_STATUS } from '../constants/error.constants';
+import { BACS_ROUTE_PREFIX, GOVPAY_ROUTE_PREFIX } from '../utils/logDomain';
 
 export function registerRoutes(app: Express): void {
-  app.use('/callback', callbackRoutes);
-  app.use('/webhooks/bacs', bacsWebhookRoutes);
+  app.use(GOVPAY_ROUTE_PREFIX, callbackRoutes);
+  app.use(BACS_ROUTE_PREFIX, bacsWebhookRoutes);
 
   app.get('/health', async (req: Request, res: Response) => {
     const { checkDatabaseConnectivity } = require('../database/db');

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { CRYPTO_CONFIG } from '../constants/config.constants';
 import { ERROR_CATEGORIES } from '../constants/error.constants';
 import getLogger from '../utils/loggerHelper';
+import { getLogDomain } from './logDomain';
 
 const logger = getLogger(module);
 
@@ -26,10 +27,7 @@ export function constantTimeSignatureCompare(
     
     return crypto.timingSafeEqual(expectedBuf, receivedBuf);
   } catch (error) {
-    logger.error('[Webhook] Signature comparison failed', {
-      error: error instanceof Error ? error.message : String(error),
-      error_category: ERROR_CATEGORIES.CRYPTOGRAPHY,
-    });
+    logger.error(`[${getLogDomain()}][SIGNATURE][SIGNATURE_COMPARISON_FAILED][cryptoUtils.ts][constantTimeSignatureCompare] signature comparison failed - error=${error instanceof Error ? error.message : String(error)} category=${ERROR_CATEGORIES.CRYPTOGRAPHY}`);
     return false;
   }
 }
@@ -69,11 +67,7 @@ export function verifyHmacSignature(
   signingKey: string
 ): boolean {
   if (!isValidHexSignature(receivedSignature)) {
-    logger.warn('[Webhook] Invalid signature format', {
-      signatureLength: receivedSignature?.length || 0,
-      expectedLength: CRYPTO_CONFIG.SHA256_HEX_LENGTH,
-      error_category: ERROR_CATEGORIES.CRYPTOGRAPHY,
-    });
+    logger.warn(`[${getLogDomain()}][SIGNATURE][INVALID_SIGNATURE_FORMAT][cryptoUtils.ts][verifyHmacSignature] Invalid signature format - signatureLength=${receivedSignature?.length || 0} expectedLength=${CRYPTO_CONFIG.SHA256_HEX_LENGTH} category=${ERROR_CATEGORIES.CRYPTOGRAPHY}`);
     return false;
   }
   

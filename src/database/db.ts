@@ -2,8 +2,11 @@
 import { Pool, PoolClient } from 'pg';
 import poolManager from './dbPoolManager';
 import getLogger from '../utils/loggerHelper';
+import { getLogDomain } from '../utils/logDomain';
 
 const logger = getLogger(module);
+
+const FILE = 'db.ts';
 
 // Export async getter for pool
 export async function getPool(): Promise<Pool> {
@@ -15,13 +18,11 @@ export async function getPool(): Promise<Pool> {
  * Should be called during application shutdown
  */
 export async function closePool(): Promise<void> {
-  logger.info('Closing database pool');
   try {
     await poolManager.closePool();
-    logger.info('Database pool closed successfully');
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    logger.error('Error closing database pool', { error: errorMessage });
+    logger.error(`[${getLogDomain()}][DATABASE][POOL_CLOSE_FAILED][${FILE}][closePool] could not close the database pool - error=${errorMessage}`);
     throw error;
   }
 }
@@ -38,23 +39,15 @@ export async function withTransaction<T>(
   
   try {
     await client.query('BEGIN');
-    logger.debug('[DB] Transaction started');
-    
     const result = await callback(client);
-    
     await client.query('COMMIT');
-    logger.debug('[DB] Transaction committed');
-    
     return result;
   } catch (error) {
     await client.query('ROLLBACK');
-    logger.error('[DB] Transaction rolled back', {
-      error: error instanceof Error ? error.message : String(error),
-    });
+    logger.error(`[${getLogDomain()}][DATABASE][TRANSACTION_ROLLED_BACK][${FILE}][withTransaction] transaction rolled back - error=${error instanceof Error ? error.message : String(error)}`);
     throw error;
   } finally {
     client.release();
-    logger.debug('[DB] Database client released');
   }
 }
 
@@ -67,19 +60,12 @@ export async function withTransactionIsolation<T>(
   try {
     await client.query('BEGIN');
     await client.query(`SET TRANSACTION ISOLATION LEVEL ${isolationLevel}`);
-    logger.debug('[DB] Transaction started with isolation level', { isolationLevel });
-    
     const result = await callback(client);
-    
     await client.query('COMMIT');
-    logger.debug('[DB] Transaction committed');
-    
     return result;
   } catch (error) {
     await client.query('ROLLBACK');
-    logger.error('[DB] Transaction rolled back', {
-      error: error instanceof Error ? error.message : String(error),
-    });
+    logger.error(`[${getLogDomain()}][DATABASE][TRANSACTION_ROLLED_BACK][${FILE}][withTransactionIsolation] transaction rolled back - isolationLevel=${isolationLevel} error=${error instanceof Error ? error.message : String(error)}`);
     throw error;
   } finally {
     client.release();
@@ -127,9 +113,7 @@ const dbProxy: any = {
     getPool()
       .then((p) => (p as any).on(event, listener))
       .catch((error) => {
-        logger.error('[DB] Failed to attach event listener', {
-          error: error instanceof Error ? error.message : String(error),
-        });
+        logger.error(`[${getLogDomain()}][DATABASE][LISTENER_ATTACH_FAILED][${FILE}][on] could not attach pool event listener - error=${error instanceof Error ? error.message : String(error)}`);
       });
   },
   get totalCount() {

@@ -12,6 +12,7 @@
 import { Request, Response, NextFunction } from 'express';
 import config from '../config/config';
 import getLogger from '../utils/loggerHelper';
+import { getLogDomain } from '../utils/logDomain';
 
 const logger = getLogger(module);
 
@@ -36,7 +37,7 @@ export function rateLimitMiddleware(req: Request, res: Response, next: NextFunct
   }
   
   if (record.count >= maxRequests) {
-    logger.warn('[RateLimit] Request limit exceeded', { ip, count: record.count });
+    logger.warn(`[${getLogDomain()}][RATE_LIMIT][RATE_LIMIT_EXCEEDED][rateLimiter.ts][rateLimitMiddleware] request limit exceeded - ip=${ip} count=${record.count} HttpStatus=429`);
     return res.status(429).json({ error: 'Too many requests' });
   }
   
