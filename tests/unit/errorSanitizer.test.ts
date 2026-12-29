@@ -6,8 +6,6 @@
 import {
   sanitizeErrorMessage,
   isDatabaseError,
-  sanitizeForEnvironment,
-  sanitizeForClient,
   createSanitizedErrorLog,
 } from '../../src/utils/errorSanitizer';
 
@@ -145,56 +143,6 @@ describe('errorSanitizer', () => {
       nonDbErrors.forEach(error => {
         expect(isDatabaseError(error)).toBe(false);
       });
-    });
-  });
-
-  describe('sanitizeForEnvironment', () => {
-    it('should be more restrictive in production', () => {
-      const error = new Error('database table "payments" constraint violation');
-      
-      const prodResult = sanitizeForEnvironment(error, 'production');
-      const devResult = sanitizeForEnvironment(error, 'development');
-      
-      expect(prodResult).toBe('Database operation failed');
-      expect(devResult).toContain('table "[REDACTED]"');
-    });
-
-    it('should allow more details in non-production environments', () => {
-      const error = new Error('Connection failed to database "test_db"');
-      
-      const result = sanitizeForEnvironment(error, 'development');
-      
-      // Should have sanitized version but with more details
-      expect(result).toBeTruthy();
-      expect(result.length).toBeGreaterThan(20);
-    });
-
-    it('should handle prod/production environment strings', () => {
-      const error = new Error('duplicate key');
-      
-      const result1 = sanitizeForEnvironment(error, 'prod');
-      const result2 = sanitizeForEnvironment(error, 'production');
-      
-      expect(result1).toBe('Database operation failed');
-      expect(result2).toBe('Database operation failed');
-    });
-  });
-
-  describe('sanitizeForClient', () => {
-    it('should never expose database errors to clients', () => {
-      const dbError = new Error('table "secret_payments" does not exist');
-      const result = sanitizeForClient(dbError);
-      
-      expect(result).toBe('A system error occurred. Please try again later.');
-      expect(result).not.toContain('table');
-      expect(result).not.toContain('secret_payments');
-    });
-
-    it('should return generic message for all errors', () => {
-      const error = new Error('Internal application error with details');
-      const result = sanitizeForClient(error);
-      
-      expect(result).toBe('An error occurred processing your request.');
     });
   });
 

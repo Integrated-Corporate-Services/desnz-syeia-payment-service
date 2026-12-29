@@ -128,49 +128,6 @@ export function isDatabaseError(error: unknown): boolean {
 }
 
 /**
- * Sanitize error for production logging
- * More aggressive sanitization for production environments
- * 
- * @param error - Error to sanitize
- * @param environment - Current environment (prod/non-prod)
- * @returns Sanitized error message appropriate for environment
- */
-export function sanitizeForEnvironment(error: unknown, environment: string = 'production'): string {
-  const isProd = ['prod', 'production'].includes(environment.toLowerCase());
-
-  if (!isProd) {
-    // In non-production, log more details for debugging
-    return sanitizeErrorMessage(error, { preserveType: true, maxLength: 1000 });
-  }
-
-  // In production, be more restrictive
-  if (isDatabaseError(error)) {
-    // Generic message for database errors in production
-    return 'Database operation failed';
-  }
-
-  return sanitizeErrorMessage(error, { preserveType: false, maxLength: 200 });
-}
-
-/**
- * Sanitize error for client response
- * Never expose internal errors to clients
- * 
- * @param error - Error to sanitize
- * @param errorCode - Application error code
- * @returns Safe generic message for API response
- */
-export function sanitizeForClient(error: unknown, errorCode?: string): string {
-  // Check if it's a database error first
-  if (isDatabaseError(error)) {
-    return 'A system error occurred. Please try again later.';
-  }
-
-  // Default generic message for all other errors
-  return 'An error occurred processing your request.';
-}
-
-/**
  * Create a sanitized error object for structured logging
  * Separates safe/unsafe fields for conditional logging
  * 

@@ -2,11 +2,10 @@ import { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import getLogger from '../utils/loggerHelper';
 import { getRequestContext } from '../middlewares/requestContext';
-import { processWebhook } from '../services/paymentWebhookService';
+import { processWebhook, WebhookProcessingResult } from '../services/paymentWebhookService';
 import { HTTP_STATUS } from '../constants/error.constants';
-import { checkDatabaseConnectivity } from '../database/db';
-import { shouldLogHealthCheck } from '../utils/healthCheckLogThrottle';
-import config from '../config/config';
+import { runHealthCheck } from '../utils/healthCheckLogger';
+import { serializeWebhookPayload } from '../utils/webhookUtils';
 
 const logger = getLogger(module);
 
@@ -14,7 +13,6 @@ const FILE = 'callbackController.ts';
 
 const WEBHOOK_STATUS = {
   DUPLICATE: 'duplicate',
-  RETRYABLE_ERROR: 'retryable_error',
   PERMANENT_ERROR: 'permanent_error',
   ERROR: 'error',
 } as const;
@@ -32,13 +30,6 @@ interface WebhookEvent {
 interface WebhookRequest extends Request {
   webhookEvent?: WebhookEvent;
   paymentId?: string;
-}
-
-interface WebhookProcessingResult {
-  success: boolean;
-  isDuplicate?: boolean;
-  retryable?: boolean;
-  error?: string;
 }
 
 interface WebhookResponse {
@@ -60,21 +51,6 @@ function isValidWebhookEvent(event: unknown): event is WebhookEvent {
 
   const webhookEvent = event as WebhookEvent;
   return typeof webhookEvent.event_type === 'string' && webhookEvent.event_type.length > 0;
-}
-
-/**
- * Safely serializes request body to string
- */
-function serializePayload(body: unknown): string {
-  try {
-    if (typeof body === 'string') {
-      return body;
-    }
-    return JSON.stringify(body);
-  } catch (error) {
-    logger.warn(`[GOVPAY][WEBHOOK][PAYLOAD_SERIALIZE_FAILED][${FILE}][serializePayload] failed to serialize webhook payload - error=${error instanceof Error ? error.message : String(error)}`);
-    return '{}';
-  }
 }
 
 /**
@@ -138,7 +114,7 @@ async function handleWebhookInternal(
   logger.info(`[GOVPAY][WEBHOOK][WEBHOOK_RECEIVED][${FILE}][handleWebhookInternal] webhook received - webhookId=${webhookId} paymentId=${paymentId} eventType=${webhookEvent.event_type} correlationId=${correlationId}`);
 
   try {
-    const rawPayload = serializePayload(req.body);
+    const rawPayload = serializeWebhookPayload(req.body);
 
     const result: WebhookProcessingResult = await processWebhook(
       webhookId,
@@ -174,17 +150,6 @@ async function handleWebhookInternal(
       } as WebhookResponse);
     }
 
-    if (result.retryable) {
-      logger.error(`[GOVPAY][WEBHOOK][FAILED][${FILE}][handleWebhookInternal] outcome=retryable_error error=${result.error} - webhookId=${webhookId} paymentId=${paymentId} correlationId=${correlationId}`);
-
-      return res.status(HTTP_STATUS.ACCEPTED).json({
-        status: WEBHOOK_STATUS.RETRYABLE_ERROR,
-        webhookId,
-        paymentId,
-        message: 'Webhook accepted but processing failed temporarily',
-      } as WebhookResponse);
-    }
-
     // Permanent failure (e.g., invalid event type, database constraint violation)
     logger.error(`[GOVPAY][WEBHOOK][FAILED][${FILE}][handleWebhookInternal] outcome=permanent_error error=${result.error} - webhookId=${webhookId} paymentId=${paymentId} correlationId=${correlationId}`);
 
@@ -215,49 +180,14 @@ async function handleWebhookInternal(
  * Returns 200 if all checks pass, 503 if any check fails
  */
 async function healthCheck(_req: Request, res: Response): Promise<Response> {
-  const start = Date.now();
-  const logSuccess = shouldLogHealthCheck('govpay-health');
-  if (logSuccess) {
-    logger.info(`[GOVPAY][WEBHOOK][STARTED][${FILE}][healthCheck] applicationId=n/a successful health checks are logged at most once every ${config.server.healthCheckLogIntervalMs}ms`);
-  }
-  const health: any = {
-    status: 'healthy',
+  const { statusCode, body } = await runHealthCheck({
+    domain: 'GOVPAY',
+    key: 'govpay-health',
+    file: FILE,
+    method: 'healthCheck',
     service: 'payment-webhook-receiver',
-    timestamp: new Date().toISOString(),
-    checks: {},
-  };
-
-  // Check database connectivity
-  try {
-    const dbCheck = await checkDatabaseConnectivity();
-    health.checks.database = {
-      status: dbCheck.connected ? 'up' : 'down',
-      latency_ms: dbCheck.latencyMs,
-    };
-
-    if (dbCheck.error) {
-      health.checks.database.error = dbCheck.error;
-    }
-
-    if (!dbCheck.connected) {
-      health.status = 'unhealthy';
-      logger.error(`[GOVPAY][WEBHOOK][FAILED][${FILE}][healthCheck] error=database_connectivity_check_failed - error=${dbCheck.error} durationMs=${Date.now() - start}`);
-      return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json(health);
-    }
-  } catch (error) {
-    health.status = 'unhealthy';
-    health.checks.database = {
-      status: 'down',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
-    logger.error(`[GOVPAY][WEBHOOK][FAILED][${FILE}][healthCheck] error=${error instanceof Error ? error.message : String(error)} durationMs=${Date.now() - start}`);
-    return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json(health);
-  }
-
-  if (logSuccess) {
-    logger.info(`[GOVPAY][WEBHOOK][ENDED][${FILE}][healthCheck] status=${health.status} durationMs=${Date.now() - start}`);
-  }
-  return res.status(HTTP_STATUS.OK).json(health);
+  });
+  return res.status(statusCode).json(body);
 }
 
 export { handleWebhook, healthCheck };

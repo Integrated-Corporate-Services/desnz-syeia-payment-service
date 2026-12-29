@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import getLogger from '../utils/loggerHelper';
 import { getRequestContext } from './requestContext';
 import { computeHmacSignature, constantTimeSignatureCompare } from '../utils/cryptoUtils';
+import { getHeaderValue, getRawBody } from '../utils/webhookUtils';
 import { HTTP_STATUS, ERROR_CODES, ERROR_CATEGORIES } from '../constants/error.constants';
 import { CRYPTO_CONFIG } from '../constants/config.constants';
 import config from '../config/config';
@@ -77,16 +78,10 @@ function validateBACSWebhookSignatureInternal(
   next: NextFunction,
   correlationId: string | undefined
 ): Response | void {
-  const signatureHeader = req.headers[HEADER_WEBHOOK_SIGNATURE];
-  const signature = Array.isArray(signatureHeader) ? signatureHeader[0] : signatureHeader;
-
-  const timestampHeader = req.headers[HEADER_REQUEST_TIMESTAMP];
-  const timestamp = Array.isArray(timestampHeader) ? timestampHeader[0] : timestampHeader;
-
-  const versionHeader = req.headers[HEADER_SIGNATURE_VERSION];
-  const version = Array.isArray(versionHeader) ? versionHeader[0] : versionHeader;
-
-  const rawBody = (req as any).rawBody || (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+  const signature = getHeaderValue(req.headers, HEADER_WEBHOOK_SIGNATURE);
+  const timestamp = getHeaderValue(req.headers, HEADER_REQUEST_TIMESTAMP);
+  const version = getHeaderValue(req.headers, HEADER_SIGNATURE_VERSION);
+  const rawBody = getRawBody(req);
 
   if (!rawBody || rawBody.length === 0) {
     logger.error(`[BACS][SIGNATURE][FAILED][${FILE}][validateBACSWebhookSignatureInternal] error=empty_request_body category=${ERROR_CATEGORY_VALIDATION} code=${ERROR_CODES.EMPTY_BODY} - correlationId=${correlationId}`);

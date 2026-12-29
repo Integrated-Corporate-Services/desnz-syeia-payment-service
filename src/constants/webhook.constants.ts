@@ -1,29 +1,10 @@
 /**
  * Webhook Domain Constants
- * All webhook-specific status values, event types, and GOV.UK Pay integrations
+ * GOV.UK Pay webhook message id format, event types, payment statuses and signing algorithm
  */
-
-/**
- * Validation Patterns
- * Security-critical regex patterns for input validation
- */
-export const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** GOV.UK Pay webhook_message_id: 26 lowercase alphanumeric characters */
 export const GOVUK_PAY_WEBHOOK_MESSAGE_ID_REGEX = /^[a-z0-9]{26}$/;
-
-/**
- * Webhook Processing Status Values
- * Maps to database 'status' column
- */
-export const WEBHOOK_STATUS = {
-  QUEUED: 'queued',
-  PROCESSING: 'processing',
-  SUCCESS: 'success',
-  FAILED: 'failed',
-  RETRY_SCHEDULED: 'retry_scheduled',
-  DEAD_LETTER: 'dead_letter',
-} as const;
 
 /**
  * GOV.UK Pay Webhook Event Types
@@ -78,117 +59,7 @@ export const GOV_UK_PAY_STATUSES = {
 } as const;
 
 /**
- * Refund Status Values
- * As received in webhook payload
- */
-export const REFUND_STATUSES = {
-  SUBMITTED: 'submitted',
-  SUCCESS: 'success',
-  ERROR: 'error',
-} as const;
-
-/**
- * Payment Card Types
- */
-export const CARD_TYPES = {
-  CREDIT: 'credit',
-  DEBIT: 'debit',
-  PREPAID: 'prepaid',
-} as const;
-
-/**
- * Payment Card Brands
- */
-export const CARD_BRANDS = {
-  VISA: 'visa',
-  MASTERCARD: 'master-card',
-  AMEX: 'american-express',
-  DINERS_CLUB: 'diners-club',
-  DISCOVER: 'discover',
-  JCB: 'jcb',
-  MAESTRO: 'maestro',
-  UNION_PAY: 'union-pay',
-} as const;
-
-/**
  * Webhook Signature Algorithm
  */
 export const WEBHOOK_SIGNING_ALGORITHM = 'sha256' as const;
 
-/**
- * Webhook Header Names
- */
-export const WEBHOOK_HEADERS = {
-  SIGNATURE: 'govuk-pay-signature',
-  WEBHOOK_ID: 'govuk-pay-webhook-id',
-} as const;
-
-/**
- * Retry Strategy
- */
-export const RETRY_STRATEGY = {
-  MAX_RETRIES: 3,
-  INTERVALS_MS: {
-    FIRST: 5 * 60 * 1000,  // 5 minutes
-    SECOND: 10 * 60 * 1000, // 10 minutes
-    THIRD: 15 * 60 * 1000,  // 15 minutes
-  },
-} as const;
-
-/**
- * UKSBS Webhook Constants
- * UK Shared Business Services payment notification constants
- */
-export const UKSBS_WEBHOOK_CONSTANTS = {
-  /**
-   * UKSBS Event Types
-   */
-  EVENT_TYPES: {
-    PAYMENT_STATUS_UPDATE: 'PAYMENT_STATUS_UPDATE',
-    PAYMENT_RECEIVED: 'PAYMENT_RECEIVED',
-    PAYMENT_FAILED: 'PAYMENT_FAILED',
-    REFUND_PROCESSED: 'REFUND_PROCESSED',
-  },
-  
-  /**
-   * UKSBS Payment Status Values
-   */
-  PAYMENT_STATUSES: {
-    PAID: 'PAID',
-    PENDING: 'PENDING',
-    FAILED: 'FAILED',
-    CANCELLED: 'CANCELLED',
-    REFUNDED: 'REFUNDED',
-    PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
-  },
-  
-  /**
-   * UKSBS Currency Codes
-   */
-  CURRENCY_CODES: {
-    GBP: 'GBP',
-  },
-  
-  /**
-   * UKSBS Source Systems
-   */
-  SOURCE_SYSTEMS: {
-    PARTNER_SYSTEM: 'PARTNER-SYSTEM',
-    UKSBS: 'UKSBS',
-  },
-} as const;
-
-/**
- * Type exports for type safety
- */
-export type WebhookStatus = typeof WEBHOOK_STATUS[keyof typeof WEBHOOK_STATUS];
-export type WebhookEventType = typeof WEBHOOK_EVENT_TYPES[keyof typeof WEBHOOK_EVENT_TYPES];
-export type GovUkPayStatus = typeof GOV_UK_PAY_STATUSES[keyof typeof GOV_UK_PAY_STATUSES];
-export type RefundStatus = typeof REFUND_STATUSES[keyof typeof REFUND_STATUSES];
-export type CardType = typeof CARD_TYPES[keyof typeof CARD_TYPES];
-export type CardBrand = typeof CARD_BRANDS[keyof typeof CARD_BRANDS];
-
-// UKSBS type exports
-export type UKSBSEventType = typeof UKSBS_WEBHOOK_CONSTANTS.EVENT_TYPES[keyof typeof UKSBS_WEBHOOK_CONSTANTS.EVENT_TYPES];
-export type UKSBSPaymentStatus = typeof UKSBS_WEBHOOK_CONSTANTS.PAYMENT_STATUSES[keyof typeof UKSBS_WEBHOOK_CONSTANTS.PAYMENT_STATUSES];
-export type UKSBSCurrencyCode = typeof UKSBS_WEBHOOK_CONSTANTS.CURRENCY_CODES[keyof typeof UKSBS_WEBHOOK_CONSTANTS.CURRENCY_CODES];

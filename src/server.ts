@@ -6,6 +6,8 @@ import { closePool } from './database/db';
 
 const logger = getLogger(module);
 
+const FILE = 'server.ts';
+
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
 const HOST = '0.0.0.0';
 const SHUTDOWN_TIMEOUT_MS = 30000; // 30 seconds
@@ -15,21 +17,19 @@ const SHUTDOWN_TIMEOUT_MS = 30000; // 30 seconds
  * Coordinates HTTP server and database pool closure
  */
 async function gracefulShutdown(signal: string): Promise<void> {
-  logger.info(`[SERVER] ${signal} received, shutting down gracefully`);
+  const start = Date.now();
+  logger.info(`[SYSTEM][SERVER][SHUTDOWN_STARTED][${FILE}][gracefulShutdown] shutting down - signal=${signal}`);
 
   // Set shutdown timeout
   const shutdownTimeout = setTimeout(() => {
-    logger.error('[SERVER] Forced shutdown after timeout');
+    logger.error(`[SYSTEM][SERVER][SHUTDOWN_TIMEOUT][${FILE}][gracefulShutdown] forced shutdown after timeout - timeoutMs=${SHUTDOWN_TIMEOUT_MS}`);
     process.exit(1);
   }, SHUTDOWN_TIMEOUT_MS);
 
   try {
     // Step 1: Stop accepting new connections
     await new Promise<void>((resolve) => {
-      server.close(() => {
-        logger.info('[SERVER] HTTP server closed - no new connections accepted');
-        resolve();
-      });
+      server.close(() => resolve());
     });
 
     // Step 2: Close database pool (waits for active queries to complete)
@@ -37,12 +37,12 @@ async function gracefulShutdown(signal: string): Promise<void> {
 
     // Step 3: Cleanup complete
     clearTimeout(shutdownTimeout);
-    logger.info('[SERVER] Graceful shutdown completed');
+    logger.info(`[SYSTEM][SERVER][SHUTDOWN_COMPLETED][${FILE}][gracefulShutdown] shutdown completed - signal=${signal} durationMs=${Date.now() - start}`);
     process.exit(0);
   } catch (error) {
     clearTimeout(shutdownTimeout);
     const errorMessage = error instanceof Error ? error.message : String(error);
-    logger.error('[SERVER] Error during shutdown', { error: errorMessage });
+    logger.error(`[SYSTEM][SERVER][SHUTDOWN_FAILED][${FILE}][gracefulShutdown] error during shutdown - signal=${signal} error=${errorMessage}`);
     process.exit(1);
   }
 }
@@ -53,17 +53,7 @@ let server: ReturnType<Express['listen']>;
   const app: Express = await createApp();
 
   server = app.listen(PORT, HOST, () => {
-    logger.info('[SERVER] Callback Service started', {
-      host: HOST,
-      port: PORT,
-      env: process.env.NODE_ENV,
-    });
-    logger.info('[SERVER] Health check available at', {
-      url: `http://${HOST}:${PORT}/health`,
-    });
-    logger.info('[SERVER] Webhook endpoint available at', {
-      url: `http://${HOST}:${PORT}/callback/payment`,
-    });
+    logger.info(`[SYSTEM][SERVER][STARTED][${FILE}][listen] payment callback service started - host=${HOST} port=${PORT} env=${process.env.NODE_ENV} logLevel=${process.env.LOG_LEVEL ?? 'default'}`);
   });
 
   // Graceful shutdown handlers

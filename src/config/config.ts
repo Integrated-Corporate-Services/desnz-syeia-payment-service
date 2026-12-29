@@ -222,7 +222,7 @@ function validateConfig(): void {
   });
 
   if (signingKeyValidation.warnings && signingKeyValidation.warnings.length > 0) {
-    console.warn(`Signing Key Configuration: ${signingKeyValidation.warnings.length} warning(s) detected. Review configuration for security compliance.`);
+    console.warn(`[SYSTEM][CONFIG][SIGNING_KEY_WARNING][config.ts][validateConfig] signing key configuration has warnings; review for security compliance - warningCount=${signingKeyValidation.warnings.length}`);
   }
 
   if (!govPayConfig.apiKey) {
@@ -250,7 +250,7 @@ if (process.env.NODE_ENV !== 'test') {
   try {
     validateConfig();
   } catch (error) {
-    console.error('Configuration validation failed:', error instanceof Error ? error.message : String(error));
+    console.error(`[SYSTEM][CONFIG][VALIDATION_FAILED][config.ts][validateConfig] configuration validation failed - error=${error instanceof Error ? error.message : String(error)}`);
     if (!isLocal) {
       process.exit(1);
     }

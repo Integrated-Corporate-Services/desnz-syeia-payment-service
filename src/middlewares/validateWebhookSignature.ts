@@ -2,15 +2,12 @@ import { Request, Response, NextFunction } from 'express';
 import { ERROR_MESSAGES, ERROR_CATEGORIES } from '../constants';
 import { GOVUK_PAY_WEBHOOK_MESSAGE_ID_REGEX } from '../constants/webhook.constants';
 import { verifyHmacSignature } from '../utils/cryptoUtils';
+import { getHeaderValue, getRawBody } from '../utils/webhookUtils';
 import getLogger from '../utils/loggerHelper';
 
 const logger = getLogger(module);
 
 const FILE = 'validateWebhookSignature.ts';
-
-interface WebhookSignatureOptions {
-  secret: string;
-}
 
 interface WebhookEvent {
   webhook_message_id: string;
@@ -41,8 +38,7 @@ export function extractWebhookHeaders(req: WebhookRequest): {
   webhookId: string | null;
 } {
   // Official GOV.UK Pay header name is 'Pay-Signature'
-  const signatureHeader = req.headers['pay-signature'];
-  const signature = Array.isArray(signatureHeader) ? signatureHeader[0] : signatureHeader || null;
+  const signature = getHeaderValue(req.headers, 'pay-signature') || null;
 
   // webhook_message_id comes from body, not headers
   const webhookId = req.body?.webhook_message_id || null;
@@ -162,8 +158,7 @@ export function validateWebhookSignature(
     };
   }
 
-  // Get raw body - use captured rawBody if available, otherwise reconstruct from parsed body
-  const rawBody = (req as any).rawBody || (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+  const rawBody = getRawBody(req);
 
   // Verify signature
   if (!verifyWebhookSignature(signature, rawBody, signingKey)) {
@@ -208,12 +203,3 @@ export function validateWebhookSignatureMiddleware(
 
   next();
 }
-
-export default {
-  extractWebhookHeaders,
-  verifyWebhookSignature,
-  parseWebhookEvent,
-  extractPaymentIdFromEvent,
-  validateWebhookSignature,
-  validateWebhookSignatureMiddleware,
-};

@@ -383,11 +383,7 @@ describe('Crypto Utils', () => {
         
         expect(result).toBe(false);
         expect(mockLogger.warn).toHaveBeenCalledWith(
-          expect.stringContaining('Invalid signature format'),
-          expect.objectContaining({
-            signatureLength: 63,
-            expectedLength: 64,
-          })
+          expect.stringMatching(/Invalid signature format - signatureLength=63 expectedLength=64/)
         );
       });
 

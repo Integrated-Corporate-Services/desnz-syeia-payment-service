@@ -22,7 +22,7 @@ export function registerMiddleware(app: Express): void {
 
   app.use(express.json({ 
     limit: '1mb',
-    verify: (req: Request, res, buf, encoding) => {
+    verify: (req: Request, _res, buf, encoding) => {
       (req as RequestWithRawBody).rawBody = buf.toString((encoding as BufferEncoding) || 'utf8');
     }
   }));

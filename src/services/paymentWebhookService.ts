@@ -6,13 +6,13 @@
 import getLogger from '../utils/loggerHelper';
 import * as paymentWebhookRepository from '../repositories/paymentWebhookRepository';
 import config from '../config/config';
+import { ERROR_CODES } from '../constants/error.constants';
 
 const logger = getLogger(module);
-const { ERROR_CODES } = require('../constants');
 
 const FILE = 'paymentWebhookService.ts';
 
-interface WebhookProcessingResult {
+export interface WebhookProcessingResult {
   success: boolean;
   isDuplicate: boolean;
   paymentId: string;

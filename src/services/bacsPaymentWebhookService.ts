@@ -14,13 +14,13 @@ import {
   ERROR_CATEGORY_DATABASE,
   ERROR_CATEGORY_CONFIGURATION,
 } from '../constants/bacs.constants';
+import { ERROR_CODES } from '../constants/error.constants';
 
 const logger = getLogger(module);
-const { ERROR_CODES } = require('../constants');
 
 const FILE = 'bacsPaymentWebhookService.ts';
 
-interface BACSWebhookProcessingResult {
+export interface BACSWebhookProcessingResult {
   success: boolean;
   isDuplicate: boolean;
   paymentId: string;
@@ -127,19 +127,3 @@ async function processBACSWebhookInternal(
   }
 }
 
-/**
- * Map BACS payment status to internal status
- * This can be extended to map BACS statuses to application-specific statuses
- */
-export function mapBACSStatusToInternal(BACSStatus: string): string {
-  const statusMap: Record<string, string> = {
-    'PAID': 'success',
-    'PENDING': 'pending',
-    'FAILED': 'failed',
-    'CANCELLED': 'cancelled',
-    'REFUNDED': 'refunded',
-    'PARTIALLY_REFUNDED': 'partially_refunded',
-  };
-
-  return statusMap[BACSStatus] || 'unknown';
-}
